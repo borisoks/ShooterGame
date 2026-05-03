@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>Zombie Shooter</title>
 <style>
   html, body { margin:0; padding:0; overflow:hidden; background:#000; color:#fff;
@@ -104,6 +108,92 @@
     border-radius:6px; font-size:12px; font-family: ui-monospace, Menlo, monospace;
     z-index:50; display:none; white-space:pre-wrap; max-height:40vh; overflow:auto;
   }
+
+  /* ---------- Mobile / touch controls ---------- */
+  html, body { touch-action: none; -webkit-touch-callout: none; }
+
+  #touchUI { display:none; position:absolute; inset:0; z-index:8; pointer-events:none; }
+  body.touch #touchUI { display:block; }
+
+  #joyBase {
+    position:absolute; left:max(24px, env(safe-area-inset-left));
+    bottom:max(28px, env(safe-area-inset-bottom));
+    width:150px; height:150px;
+    background:rgba(0,0,0,.28); border:2px solid rgba(255,255,255,.4);
+    border-radius:50%; pointer-events:auto; touch-action:none;
+  }
+  #joyStick {
+    position:absolute; left:50%; top:50%; width:64px; height:64px;
+    margin:-32px 0 0 -32px;
+    background:rgba(255,255,255,.55); border:2px solid rgba(255,255,255,.75);
+    border-radius:50%; pointer-events:none;
+    transform: translate(0,0);
+    transition: transform .04s linear;
+  }
+
+  #lookPad {
+    position:absolute; right:0; top:0; bottom:0; width:55%;
+    pointer-events:auto; touch-action:none; background:transparent;
+  }
+
+  .tBtn {
+    position:absolute; display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.45);
+    color:#fff; font-weight:800; font-size:13px; letter-spacing:1px;
+    border-radius:50%; pointer-events:auto; touch-action:none;
+    user-select:none; -webkit-user-select:none;
+    -webkit-tap-highlight-color: transparent;
+    text-align:center; line-height:1.05; padding:0;
+  }
+  .tBtn.active { background:rgba(255,205,60,.6); border-color:#ffcd3c; color:#222; }
+  #tShoot {
+    right:max(24px, env(safe-area-inset-right));
+    bottom:max(28px, env(safe-area-inset-bottom));
+    width:118px; height:118px; font-size:15px;
+    background:rgba(190,40,40,.55); border-color:rgba(255,200,200,.7);
+  }
+  #tShoot.active { background:rgba(255,80,80,.75); border-color:#ffdada; color:#fff; }
+  #tAds    { right:calc(160px + env(safe-area-inset-right)); bottom:calc(60px + env(safe-area-inset-bottom));  width:78px; height:78px; }
+  #tJump   { right:calc(40px  + env(safe-area-inset-right)); bottom:calc(168px + env(safe-area-inset-bottom)); width:84px; height:84px; }
+  #tCrouch { right:calc(140px + env(safe-area-inset-right)); bottom:calc(180px + env(safe-area-inset-bottom)); width:72px; height:72px; font-size:11px; }
+  #tPickup { right:calc(218px + env(safe-area-inset-right)); bottom:calc(178px + env(safe-area-inset-bottom)); width:64px; height:64px; font-size:11px; }
+
+  #tPause {
+    position:absolute; top:max(12px, env(safe-area-inset-top));
+    left:max(12px, env(safe-area-inset-left));
+    width:44px; height:44px;
+    background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.45);
+    border-radius:50%; color:#fff; font-size:16px; font-weight:800;
+    align-items:center; justify-content:center;
+    pointer-events:auto; -webkit-tap-highlight-color: transparent;
+    z-index:9; padding:0;
+  }
+
+  /* On touch, surface the existing weapon HUD up top and make it tappable. */
+  body.touch #weapons {
+    right:auto; bottom:auto;
+    left:50%; top:max(54px, calc(env(safe-area-inset-top) + 54px));
+    transform:translateX(-50%);
+    flex-wrap:wrap; justify-content:center;
+    max-width: 92vw;
+    z-index:9;
+  }
+  body.touch .weapon {
+    pointer-events:auto;
+    min-width:78px; padding:6px 10px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body.touch #levelInfo {
+    top:max(14px, env(safe-area-inset-top));
+    left:64px; transform:none;
+  }
+  body.touch #minimap { display:none; }
+  body.touch #hud {
+    left:14px; bottom:auto;
+    top:max(54px, calc(env(safe-area-inset-top) + 54px));
+  }
+  body.touch #healthWrap { width:160px; height:14px; }
+  body.touch #healthText { font-size:12px; }
 </style>
 </head>
 <body>
@@ -153,6 +243,17 @@
       <button id="mainMenuBtn" style="font-size:14px; padding:9px 20px; background:#555; color:#eee; border:0; border-radius:6px; font-weight:600; cursor:pointer; letter-spacing:1px;">MAIN MENU</button>
     </div>
   </div>
+</div>
+
+<div id="touchUI">
+  <div id="lookPad"></div>
+  <div id="joyBase"><div id="joyStick"></div></div>
+  <button class="tBtn" id="tShoot"  type="button">FIRE</button>
+  <button class="tBtn" id="tAds"    type="button">ADS</button>
+  <button class="tBtn" id="tJump"   type="button">JUMP</button>
+  <button class="tBtn" id="tCrouch" type="button">CROUCH</button>
+  <button class="tBtn" id="tPickup" type="button">PICK<br>UP</button>
+  <button id="tPause" type="button">&#10074;&#10074;</button>
 </div>
 
 <script type="importmap">
@@ -552,10 +653,15 @@ function obstacleBetween(a, b){
 let audioCtx = null;
 let masterGain = null;
 function ensureAudio(){
-  if (audioCtx) return;
+  if (audioCtx) {
+    // iOS Safari sometimes returns to 'suspended' between sessions; nudge it.
+    if (audioCtx.state === 'suspended') audioCtx.resume?.().catch(()=>{});
+    return;
+  }
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume?.().catch(()=>{});
     masterGain = audioCtx.createGain();
     masterGain.gain.value = 0.35;
     masterGain.connect(audioCtx.destination);
@@ -1077,17 +1183,27 @@ addEventListener('keyup', e => {
 
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 
+// Touch device? Skip pointer-lock (Safari iOS doesn't support it on canvases)
+// and let the on-screen touch controls drive input instead.
+const isTouch = ('ontouchstart' in window) ||
+                (navigator.maxTouchPoints > 0) ||
+                (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+if (isTouch) document.body.classList.add('touch');
+
 // Pointer lock
 function requestLock(){
+  if (isTouch) return;
   try {
     const p = renderer.domElement.requestPointerLock?.();
     if (p && typeof p.then === 'function') p.catch(()=>{});
   } catch (_) { /* ignore */ }
 }
 renderer.domElement.addEventListener('click', ()=>{
+  if (isTouch) return;
   if (!document.pointerLockElement) requestLock();
 });
 addEventListener('mousemove', e=>{
+  if (isTouch) return;
   if (document.pointerLockElement !== renderer.domElement) return;
   const sens = 0.0022;
   player.yaw   -= e.movementX * sens;
@@ -1101,14 +1217,20 @@ addEventListener('mousemove', e=>{
 // click after losing lock gets swallowed instead of shooting.
 let shootHeld = false;
 addEventListener('mousedown', e=>{
+  if (isTouch) return;
   if (paused || !levelActive) return;
   if (e.button === 0) { shootHeld = true; tryShoot(); }
   if (e.button === 2) { player.ads = true; }
 });
 addEventListener('mouseup', e=>{
+  if (isTouch) return;
   if (e.button === 0) shootHeld = false;
   if (e.button === 2) player.ads = false;
 });
+
+// Analog joystick state, populated by the touch joystick handler.
+const touchMove = { x: 0, y: 0, active: false };
+let touchSprint = false;
 
 function tryJump(){
   if (!player.alive) return;
@@ -1424,9 +1546,18 @@ function tick(){
     if (keys['KeyS']) tmpMove.sub(tmpForward);
     if (keys['KeyD']) tmpMove.add(tmpRight);
     if (keys['KeyA']) tmpMove.sub(tmpRight);
-    if (tmpMove.lengthSq() > 0) tmpMove.normalize();
+    if (touchMove.active){
+      // Joystick is analog: -y = forward, +x = right. Override keyboard (no double-input).
+      tmpMove.set(0,0,0);
+      tmpMove.x += tmpForward.x * (-touchMove.y) + tmpRight.x * touchMove.x;
+      tmpMove.z += tmpForward.z * (-touchMove.y) + tmpRight.z * touchMove.x;
+      if (tmpMove.lengthSq() > 1) tmpMove.normalize();
+    } else if (tmpMove.lengthSq() > 0) {
+      tmpMove.normalize();
+    }
 
-    const sprinting = player.sprinting && keys['KeyW'] && !player.crouching && !player.ads;
+    const kbSprint = player.sprinting && keys['KeyW'];
+    const sprinting = (kbSprint || touchSprint) && !player.crouching && !player.ads;
     const speed = player.crouching ? CROUCH_SPEED : (sprinting ? SPRINT_SPEED : WALK_SPEED);
     player.vel.x = tmpMove.x * speed;
     player.vel.z = tmpMove.z * speed;
@@ -1696,6 +1827,7 @@ function hidePause(){
 }
 // ESC in pointer lock auto-exits lock; detect that as a pause trigger.
 document.addEventListener('pointerlockchange', ()=>{
+  if (isTouch) return;
   if (document.pointerLockElement !== renderer.domElement
       && levelActive && player.alive && overlay.style.display === 'none'){
     showPause();
@@ -1719,11 +1851,17 @@ document.getElementById('mainMenuBtn').addEventListener('click', ()=>{
   levelActive = false;
   pauseMenuEl.style.display = 'none';
   overlay.style.display = 'flex';
-  overlay.querySelector('.panel').innerHTML = `
-    <h1>ZOMBIE SHOOTER</h1>
+  const touchHelp = `
+    <p><b>Move</b> left thumb stick  •  <b>Look</b> drag right side</p>
+    <p><b>FIRE</b> shoot  •  <b>ADS</b> aim  •  <b>JUMP</b>  •  <b>CROUCH</b> toggles</p>
+    <p><b>Weapons</b> tap any weapon card up top to switch</p>`;
+  const kbHelp = `
     <p><b>Move</b> WASD  •  <b>Look</b> Mouse  •  <b>Jump</b> Space  •  <b>Crouch</b> Ctrl</p>
     <p><b>Weapons</b> 1 Shotgun  2 Pistol  3 Rifle  4 Sniper</p>
-    <p><b>Left Click</b> shoot  •  <b>Right Click (hold)</b> aim down sights</p>
+    <p><b>Left Click</b> shoot  •  <b>Right Click (hold)</b> aim down sights</p>`;
+  overlay.querySelector('.panel').innerHTML = `
+    <h1>ZOMBIE SHOOTER</h1>
+    ${isTouch ? touchHelp : kbHelp}
     <button id="startBtn">START</button>
   `;
   document.getElementById('startBtn').addEventListener('click', ()=>{
@@ -2038,6 +2176,167 @@ function playDeath(){
   src.connect(filt); filt.connect(g2); g2.connect(masterGain);
   src.start(t); src.stop(t + 1.0);
 }
+
+// ---------------------------------------------------------------------------
+// Touch controls setup (joystick, look pad, action buttons)
+// ---------------------------------------------------------------------------
+(function setupTouchControls(){
+  if (!isTouch) return;
+
+  const joyBase  = document.getElementById('joyBase');
+  const joyStick = document.getElementById('joyStick');
+  const lookPad  = document.getElementById('lookPad');
+  const tShoot   = document.getElementById('tShoot');
+  const tAds     = document.getElementById('tAds');
+  const tJump    = document.getElementById('tJump');
+  const tCrouch  = document.getElementById('tCrouch');
+  const tPickup  = document.getElementById('tPickup');
+  const tPause   = document.getElementById('tPause');
+
+  if (!joyBase || !lookPad) return;
+
+  // Rewrite the start overlay copy to match touch input.
+  const panel = overlay.querySelector('.panel');
+  if (panel){
+    panel.innerHTML = `
+      <h1>ZOMBIE SHOOTER</h1>
+      <p><b>Move</b> left thumb stick &nbsp;•&nbsp; <b>Look</b> drag right side</p>
+      <p><b>FIRE</b> shoot &nbsp;•&nbsp; <b>ADS</b> aim down sights &nbsp;•&nbsp; <b>JUMP</b> &nbsp;•&nbsp; <b>CROUCH</b> toggles</p>
+      <p><b>Weapons</b> tap any weapon card up top to switch</p>
+      <p style="opacity:.7; margin-top:10px;">Push the stick all the way forward to sprint. Tap PICK UP to grab a dropped weapon.</p>
+      <button id="startBtn">START</button>
+    `;
+    document.getElementById('startBtn').addEventListener('click', ()=>{
+      ensureAudio();
+      overlay.style.display = 'none';
+      startLevel(0);
+    });
+  }
+
+  // ---- Joystick ----
+  let joyId = -1;
+  const JOY_RADIUS = 62;
+
+  function joySet(dx, dy){
+    const len = Math.hypot(dx, dy);
+    if (len > JOY_RADIUS){ dx = dx * JOY_RADIUS/len; dy = dy * JOY_RADIUS/len; }
+    joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+    touchMove.x = dx / JOY_RADIUS;
+    touchMove.y = dy / JOY_RADIUS;
+    touchMove.active = true;
+    // Auto-sprint when stick is pushed near the edge in the forward direction.
+    const mag = Math.hypot(touchMove.x, touchMove.y);
+    touchSprint = (mag > 0.85 && touchMove.y < -0.55);
+  }
+  function joyReset(){
+    joyId = -1;
+    joyStick.style.transform = 'translate(0,0)';
+    touchMove.x = 0; touchMove.y = 0; touchMove.active = false;
+    touchSprint = false;
+  }
+  joyBase.addEventListener('pointerdown', e => {
+    if (joyId !== -1) return;
+    joyId = e.pointerId;
+    try { joyBase.setPointerCapture(e.pointerId); } catch (_) {}
+    const r = joyBase.getBoundingClientRect();
+    joySet(e.clientX - (r.left + r.width/2), e.clientY - (r.top + r.height/2));
+    e.preventDefault();
+  }, { passive:false });
+  joyBase.addEventListener('pointermove', e => {
+    if (e.pointerId !== joyId) return;
+    const r = joyBase.getBoundingClientRect();
+    joySet(e.clientX - (r.left + r.width/2), e.clientY - (r.top + r.height/2));
+    e.preventDefault();
+  }, { passive:false });
+  ['pointerup','pointercancel'].forEach(ev=>{
+    joyBase.addEventListener(ev, e => { if (e.pointerId === joyId) joyReset(); });
+  });
+
+  // ---- Look pad: drag to rotate camera ----
+  let lookId = -1;
+  let lookLastX = 0, lookLastY = 0;
+  const LOOK_SENS = 0.005;
+  lookPad.addEventListener('pointerdown', e => {
+    if (lookId !== -1) return;
+    lookId = e.pointerId;
+    lookLastX = e.clientX; lookLastY = e.clientY;
+    try { lookPad.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  }, { passive:false });
+  lookPad.addEventListener('pointermove', e => {
+    if (e.pointerId !== lookId) return;
+    const dx = e.clientX - lookLastX;
+    const dy = e.clientY - lookLastY;
+    lookLastX = e.clientX; lookLastY = e.clientY;
+    // ADS slows aim for finer control.
+    const sens = LOOK_SENS * (player.ads ? 0.45 : 1);
+    player.yaw   -= dx * sens;
+    player.pitch -= dy * sens;
+    const lim = Math.PI/2 - 0.05;
+    player.pitch = Math.max(-lim, Math.min(lim, player.pitch));
+    e.preventDefault();
+  }, { passive:false });
+  ['pointerup','pointercancel'].forEach(ev=>{
+    lookPad.addEventListener(ev, e => { if (e.pointerId === lookId) lookId = -1; });
+  });
+
+  // ---- Action buttons ----
+  function bindBtn(el, onDown, onUp){
+    if (!el) return;
+    el.addEventListener('pointerdown', e => {
+      el.classList.add('active');
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      if (onDown) onDown();
+      e.preventDefault();
+    }, { passive:false });
+    const release = () => { el.classList.remove('active'); if (onUp) onUp(); };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+  }
+
+  bindBtn(tShoot,
+    () => { if (paused || !levelActive || !player.alive) return; shootHeld = true; tryShoot(); },
+    () => { shootHeld = false; });
+  bindBtn(tAds,
+    () => { player.ads = true; },
+    () => { player.ads = false; });
+  bindBtn(tJump,
+    () => { tryJump(); },
+    null);
+  // Crouch toggles on tap (don't have to hold finger down).
+  if (tCrouch){
+    tCrouch.addEventListener('pointerdown', e => {
+      player.crouching = !player.crouching;
+      if (player.crouching) player.sprinting = false;
+      tCrouch.classList.toggle('active', player.crouching);
+      e.preventDefault();
+    }, { passive:false });
+  }
+  bindBtn(tPickup,
+    () => { if (typeof pickupNearest === 'function') pickupNearest(); },
+    null);
+
+  if (tPause){
+    tPause.style.display = 'flex';
+    tPause.addEventListener('pointerdown', e => {
+      if (paused) hidePause();
+      else if (levelActive && player.alive) showPause();
+      e.preventDefault();
+    }, { passive:false });
+  }
+
+  // Make existing weapon HUD cards tappable for switching.
+  document.querySelectorAll('#weapons .weapon').forEach(el => {
+    el.addEventListener('pointerdown', e => {
+      const slot = Number(el.dataset.slot);
+      if (!Number.isNaN(slot)) selectWeapon(slot);
+      e.preventDefault();
+    }, { passive:false });
+  });
+
+  // Avoid iOS double-tap zoom on UI.
+  document.addEventListener('gesturestart', e => e.preventDefault());
+})();
 
 tick();
 
